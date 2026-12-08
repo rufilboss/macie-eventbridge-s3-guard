@@ -1,0 +1,1 @@
+# macie-eventbridge-s3-guard
