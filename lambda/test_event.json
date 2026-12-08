@@ -1,0 +1,33 @@
+{
+  "version": "0",
+  "id": "lab-event-0001",
+  "detail-type": "Macie Finding",
+  "source": "aws.macie",
+  "account": "123456789012",
+  "time": "2026-01-01T00:00:00Z",
+  "region": "us-east-1",
+  "resources": [],
+  "detail": {
+    "schemaVersion": "1.0",
+    "id": "lab-finding-0001",
+    "accountId": "123456789012",
+    "partition": "aws",
+    "region": "us-east-1",
+    "type": "Policy:IAMUser/S3BlockPublicAccessDisabled",
+    "severity": {
+      "score": 3,
+      "description": "High"
+    },
+    "resourcesAffected": {
+      "s3Bucket": {
+        "name": "YOUR_UNIQUE_BUCKET_NAME",
+        "arn": "arn:aws:s3:::YOUR_UNIQUE_BUCKET_NAME"
+      },
+      "s3Object": null
+    },
+    "category": "POLICY",
+    "classificationDetails": null
+  },
+  "sample": true,
+  "archived": false
+}

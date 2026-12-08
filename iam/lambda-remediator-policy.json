@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReenableBucketPublicAccessBlockForLabBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutBucketPublicAccessBlock"
+      ],
+      "Resource": "arn:aws:s3:::YOUR_UNIQUE_BUCKET_NAME"
+    },
+    {
+      "Sid": "ReadAndUpdateLabObjectTags",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObjectTagging",
+        "s3:PutObjectTagging",
+        "s3:GetObjectVersionTagging",
+        "s3:PutObjectVersionTagging"
+      ],
+      "Resource": "arn:aws:s3:::YOUR_UNIQUE_BUCKET_NAME/*"
+    }
+  ]
+}

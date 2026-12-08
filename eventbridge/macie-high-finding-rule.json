@@ -1,0 +1,15 @@
+{
+  "source": [
+    "aws.macie"
+  ],
+  "detail-type": [
+    "Macie Finding"
+  ],
+  "detail": {
+    "severity": {
+      "description": [
+        "High"
+      ]
+    }
+  }
+}
