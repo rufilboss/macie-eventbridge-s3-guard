@@ -214,6 +214,14 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Terraform local state, plans, and providers
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+terraform.tfvars.json
+
 # Marimo
 marimo/_static/
 marimo/_lsp/

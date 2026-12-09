@@ -31,9 +31,75 @@ The Lambda only operates on the single bucket configured in `LAB_BUCKET_NAME`. I
 ├── lambda/
 │   ├── lambda_function.py
 │   └── test_event.json
+├── terraform/
+│   ├── main.tf
+│   ├── outputs.tf
+│   ├── variables.tf
+│   └── versions.tf
 ├── LICENSE
 └── README.md
 ```
+
+## Provision the lab with Terraform
+
+The Terraform configuration provisions the private, versioned S3 bucket; enables Macie in the selected Region; creates the least-privilege Lambda role, function, and retained CloudWatch log group; and connects the high-severity Macie EventBridge rule to the function. Terraform packages the existing Lambda source automatically. It does not upload demo data or create/run a sensitive-data discovery job, avoiding an unexpected scan or charge.
+
+> **Cost and account-wide impact:** Enabling Macie can incur ongoing charges and enables Macie for the AWS account in the chosen Region, not just this lab bucket. Macie monitors S3 bucket security metadata across the account, and discovery features may analyze data. Review [Macie pricing](https://aws.amazon.com/macie/pricing/) and your account's existing workloads before applying. This lab is intended for a dedicated personal or training account.
+
+### Prerequisites
+
+- Terraform 1.5 or later.
+- AWS credentials configured using your normal AWS CLI profile, IAM Identity Center (SSO), or environment-based AWS authentication. Terraform does not create AWS credentials.
+- An AWS principal permitted to create S3, Macie, IAM, Lambda, EventBridge, and CloudWatch Logs resources.
+
+### Deploy
+
+From the repository root, run:
+
+```bash
+cd terraform
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan
+terraform apply
+```
+
+Review the plan and type `yes` when prompted. No manual packaging, console setup, or bucket-name editing is needed. The bucket name is generated from your AWS account and a random suffix. The default Region is `us-east-1`; to choose another Region, add `-var="aws_region=eu-west-1"` to `terraform plan` and `terraform apply`. Pass the same variable to later commands such as `terraform destroy`, or set the value in an untracked `terraform.tfvars` file.
+
+Terraform prints the bucket, Lambda, and EventBridge rule names when deployment completes. The bucket is private, has all four Block Public Access settings enabled, uses default S3-managed encryption, and has versioning enabled by default.
+
+If Macie was already enabled manually in the selected account and Region, import the existing Macie account into Terraform state before applying:
+
+```bash
+terraform import aws_macie2_account.this YOUR_AWS_ACCOUNT_ID
+```
+
+For a non-default Region, pass the same `-var="aws_region=..."` setting to the import command as well.
+
+Terraform creates local state in this directory. Keep that state private and back it up appropriately; do not commit it. The Terraform lock file should be committed to keep provider versions reproducible.
+
+### Test the deployed resources
+
+1. Copy the generated bucket name from the Terraform output.
+2. In the Lambda console, create a test event from [`lambda/test_event.json`](lambda/test_event.json), replacing `YOUR_UNIQUE_BUCKET_NAME` with the generated name.
+3. Run the event to exercise the bucket public-access remediation, then verify the four Block Public Access settings in S3.
+4. To test object tagging, upload a harmless synthetic file to the bucket and run a test event with `detail.type` set to `SensitiveData:S3Object/Personal` and `detail.resourcesAffected.s3Object.key` set to that object's key.
+5. Review the Lambda log group and EventBridge metrics in CloudWatch.
+
+The synthetic Lambda test event validates the Lambda-to-S3 action, not Macie detection. The Terraform event rule receives actual Macie findings. Use synthetic data only and do not make the bucket public to test this lab.
+
+### Destroy the lab
+
+After testing, remove any uploaded objects and object versions, then run:
+
+```bash
+terraform destroy
+```
+
+Review and confirm the destruction. The bucket is intentionally configured with `force_destroy = false`, so Terraform will refuse to delete it while objects or versions remain. Destroying the Macie account resource disables Macie for this account and Region; check whether other workloads depend on it first. Charges can continue until billable services are disabled or removed.
+
+Use the console-only steps below only if you are not deploying with Terraform. Do not mix the console and Terraform workflows for the same resources.
 
 ## Before you start
 
@@ -48,7 +114,9 @@ AWS charges may apply for Macie, S3, Lambda, EventBridge, and CloudWatch Logs. M
 
 Keep S3 Block Public Access enabled throughout the lab. You can test remediation with the provided Lambda test event without making a bucket or object public. Never put real or sensitive data in a publicly accessible bucket. Delete the lab resources after testing.
 
-## Step 1: Create a private lab bucket
+## Console-only deployment (alternative to Terraform)
+
+### Step 1: Create a private lab bucket
 
 1. In the AWS console, open **S3** and select **Create bucket**.
 2. Select the same Region you will use for the rest of the lab.
@@ -60,7 +128,7 @@ Keep S3 Block Public Access enabled throughout the lab. You can test remediation
 
 In the steps below, replace `YOUR_UNIQUE_BUCKET_NAME` with that exact bucket name.
 
-## Step 2: Enable Amazon Macie
+### Step 2: Enable Amazon Macie
 
 1. Open **Amazon Macie** in the same Region and choose **Get started** / **Enable Macie** if it is not already enabled.
 2. Review the Macie dashboard and discovery settings. Automated sensitive data discovery availability and behavior can depend on the account and Region.
@@ -68,7 +136,7 @@ In the steps below, replace `YOUR_UNIQUE_BUCKET_NAME` with that exact bucket nam
 
 Macie does not necessarily create a finding immediately for an existing bucket setting. For the repeatable first test, use the Lambda console test in Step 6. Macie also offers sample findings for exploring the event structure; sample findings are illustrative and do not necessarily target your lab bucket.
 
-## Step 3: Create the Lambda execution role
+### Step 3: Create the Lambda execution role
 
 1. In **IAM → Roles → Create role**, choose **AWS service** as the trusted entity and **Lambda** as the use case.
 2. Attach the AWS-managed `AWSLambdaBasicExecutionRole` policy for CloudWatch Logs.
@@ -78,7 +146,7 @@ Macie does not necessarily create a finding immediately for an existing bucket s
 
 The policy permits changing bucket-level public-access settings only on the lab bucket, and reading/writing object tags only on objects in that bucket. Version-tag actions are included for the optional versioning exercise. It does not grant object read, write, or delete access.
 
-## Step 4: Create and configure the Lambda function
+### Step 4: Create and configure the Lambda function
 
 1. In **Lambda → Create function**, select **Author from scratch**.
 2. Set the function name to `s3-self-healing-remediator` and choose Python 3.10 or later.
@@ -94,7 +162,7 @@ The policy permits changing bucket-level public-access settings only on the lab 
 
 The Python Lambda runtime includes `boto3`; no dependency installation is needed for this example.
 
-## Step 5: Create the EventBridge rule
+### Step 5: Create the EventBridge rule
 
 1. In **Amazon EventBridge → Rules → Create rule**, set the name to `macie-high-finding-remediation`.
 2. Use the **default** event bus and choose a rule with an event pattern.
@@ -104,7 +172,7 @@ The Python Lambda runtime includes `boto3`; no dependency installation is needed
 
 The pattern matches high-severity Macie findings. The function itself further restricts actions to the supported finding types and configured lab bucket; other high-severity findings are safely ignored.
 
-## Step 6: Test and verify
+### Step 6: Test and verify
 
 ### Test the public-access remediation without making the bucket public
 
