@@ -1,0 +1,4 @@
+employee_id,full_name,email,phone_number,aws_access_key_sample,notes
+EMP-101,Adebayo Ogunleye,adebayo.ogunleye@example.com,+1-202-555-0148,AKIAIOSFODNN7EXAMPLE,Mock onboarding test row 1
+EMP-102,Chioma Nwosu,chioma.nwosu@example.com,+1-202-555-0192,AKIAI44QH8DHBEXAMPLE,Mock onboarding test row 2
+EMP-103,Tunde Bakare,tunde.bakare@example.com,+1-202-555-0173,AKIAIOSFODNN7EXAMPLE,Mock onboarding test row 3
