@@ -1,4 +1,4 @@
-# Macie + EventBridge + S3 Guard
+# Automated S3 Security Remediation with Amazon Macie and AWS Lambda
 
 A small, hands-on AWS security lab for **AWS Student Community Day UNILORIN 2026**. Amazon Macie findings are delivered through Amazon EventBridge to a Python Lambda function, which applies two deliberately narrow remediations to one lab bucket:
 
